@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ publication.title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'publications:publication_list' %}">Главная</a></li>
+                <li class="breadcrumb-item active">{{ publication.title|truncatechars:50 }}</li>
+            </ol>
+        </nav>
+
+        {% if publication.is_paid and not has_subscription and not user == publication.author %}
+            <!-- Платный контент, доступ запрещен -->
+            <div class="card payment-overlay">
+                <div class="card-body" style="min-height: 400px;">
+                    <div class="blur-content">
+                        {% if publication.image_preview %}
+                        <img src="{{ publication.image_preview.url }}" class="img-fluid mb-3" alt="{{ publication.title }}">
+                        {% endif %}
+                        <h1 class="card-title">{{ publication.title }}</h1>
+                        <div class="content-preview">
+                            {{ publication.content|safe|truncatewords:100 }}
+                        </div>
+                    </div>
+                    <div class="payment-message">
+                        <div class="bg-dark bg-opacity-75 p-4 rounded">
+                            <i class="fas fa-lock fa-3x mb-3"></i>
+                            <h3>Это премиум контент</h3>
+                            <p>Оформите подписку, чтобы получить доступ к этой публикации и многим другим!</p>
+                            <div class="mt-3">
+                                <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#subscriptionModal">
+                                    <i class="fas fa-crown"></i> Оформить подписку
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <!-- Свободный доступ или автор -->
+            <article class="card">
+                <div class="card-body">
+                    <h1 class="card-title">{{ publication.title }}</h1>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3 text-muted">
+                        <div>
+                            <i class="fas fa-user"></i> {{ publication.author.username|default:"Аноним" }}
+                        </div>
+                        <div>
+                            <i class="fas fa-calendar"></i> {{ publication.created_at|date:"d.m.Y H:i" }}
+                            {% if publication.updated_at != publication.created_at %}
+                            (обновлено {{ publication.updated_at|date:"d.m.Y" }})
+                            {% endif %}
+                        </div>
+                        <div>
+                            <i class="fas fa-eye"></i> {{ publication.views_count }} просмотров
+                        </div>
+                    </div>
+
+                    {% if publication.is_paid and has_subscription %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-crown"></i> Премиум контент - доступ открыт по вашей подписке
+                    </div>
+                    {% endif %}
+
+                    {% if publication.image_preview %}
+                    <div class="text-center mb-4">
+                        <img src="{{ publication.image_preview.url }}" class="img-fluid rounded" alt="{{ publication.title }}">
+                    </div>
+                    {% endif %}
+
+                    <div class="content">
+                        {{ publication.content|safe|linebreaks }}
+                    </div>
+
+                    {% if publication.video_url %}
+                    <div class="mt-4">
+                        <h5>Видео</h5>
+                        <div class="ratio ratio-16x9">
+                            <iframe src="{{ publication.video_url }}" allowfullscreen></iframe>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if publication.video_file %}
+                    <div class="mt-4">
+                        <h5>Видео файл</h5>
+                        <video controls class="w-100">
+                            <source src="{{ publication.video_file.url }}" type="video/mp4">
+                            Ваш браузер не поддерживает видео.
+                        </video>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if user == publication.author %}
+                <div class="card-footer">
+                    <div class="btn-group w-100">
+                        <a href="{% url 'publications:publication_update' publication.pk %}" class="btn btn-warning">
+                            <i class="fas fa-edit"></i> Редактировать
+                        </a>
+                        <a href="{% url 'publications:publication_delete' publication.pk %}" class="btn btn-danger">
+                            <i class="fas fa-trash"></i> Удалить
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </article>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Модальное окно подписки -->
+<div class="modal fade" id="subscriptionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-crown"></i> Оформление подписки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Выберите тариф подписки:</p>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5>Месяц</h5>
+                                <p class="h3">299 ₽</p>
+                                <button class="btn btn-outline-primary" onclick="alert('Демо: оплата принята')">
+                                    Выбрать
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card text-center border-primary">
+                            <div class="card-body">
+                                <h5>Год <span class="badge bg-success">-20%</span></h5>
+                                <p class="h3">2 990 ₽</p>
+                                <button class="btn btn-primary" onclick="alert('Демо: оплата принята')">
+                                    Выбрать
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
